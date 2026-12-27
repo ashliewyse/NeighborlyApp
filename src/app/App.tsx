@@ -5726,13 +5726,6 @@ export default function App() {
     setNotifOpen(false);
   }
   async function goToUser(name: string, authorId?: string, options?: { preferBusiness?: boolean }) {
-    // Demo profiles have no database ID. Real profiles are never resolved from
-    // this name-keyed collection because multiple users can share a display name.
-    if (!authorId && USER_PROFILES[name]) {
-      setView({ page: "user", profile: USER_PROFILES[name] });
-      return;
-    }
-
     // If this author owns a saved business profile and the displayed post name matches
     // that business, route to the business view before attempting a personal profile.
     if (authorId) {
@@ -5809,6 +5802,13 @@ export default function App() {
         const { data: fallback } = await supabase.from("profiles").select("*").ilike("full_name", name).limit(1).maybeSingle();
         row = fallback;
       }
+    }
+    // Only use a demo profile after checking Supabase. This prevents a real
+    // member with a matching display name (or a route without authorId) from
+    // opening an ID-less demo profile where messaging is unavailable.
+    if (!row && !authorId && USER_PROFILES[name]) {
+      setView({ page: "user", profile: USER_PROFILES[name] });
+      return;
     }
     if (!row) return;
 
